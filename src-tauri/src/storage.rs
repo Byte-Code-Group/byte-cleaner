@@ -239,27 +239,45 @@ fn owned_by_me(_: &fs::Metadata) -> bool {
     true
 }
 
+/// Never descend into directories owned by someone else: in shared places like /tmp
+/// another user could swap such a directory for a symlink between scan and delete
+/// (TOCTOU) and make us delete files elsewhere. Directories we own sit in sticky
+/// or private parents, so nobody else can replace them.
+fn walk_safe(root: &Path, c: &Category) -> impl Iterator<Item = walkdir::DirEntry> {
+    let exclude = c.exclude.clone();
+    WalkDir::new(root)
+        .follow_links(false)
+        .same_file_system(true)
+        .into_iter()
+        .filter_entry(move |e| {
+            if exclude.iter().any(|x| e.path().starts_with(x)) {
+                return false;
+            }
+            e.depth() == 0 || !e.file_type().is_dir() || e.metadata().map(|m| owned_by_me(&m)).unwrap_or(false)
+        })
+        .flatten()
+}
+
+fn old_enough(c: &Category, m: &fs::Metadata, now: SystemTime) -> bool {
+    let Some(age) = c.min_age else { return true };
+    let newest = m.modified().ok().max(m.accessed().ok()).unwrap_or(now);
+    now.duration_since(newest).unwrap_or_default() >= age
+}
+
 /// Calls `f` for every deletable file of the category.
 fn walk_category(c: &Category, mut f: impl FnMut(&Path, u64)) {
     let now = SystemTime::now();
     for root in &c.roots {
-        for e in WalkDir::new(root).follow_links(false).same_file_system(true).into_iter().flatten() {
+        for e in walk_safe(root, c) {
             let p = e.path();
             // Regular files only: never touch sockets/pipes (tmux, ssh-agent live in /tmp).
-            if !e.file_type().is_file() || c.exclude.iter().any(|x| p.starts_with(x)) || !thumb_filter(c, p) {
+            if !e.file_type().is_file() || !thumb_filter(c, p) {
                 continue;
             }
             let Ok(m) = e.metadata() else { continue };
-            if !owned_by_me(&m) {
-                continue;
+            if owned_by_me(&m) && old_enough(c, &m, now) {
+                f(p, m.len());
             }
-            if let Some(age) = c.min_age {
-                let newest = m.modified().ok().max(m.accessed().ok()).unwrap_or(now);
-                if now.duration_since(newest).unwrap_or_default() < age {
-                    continue;
-                }
-            }
-            f(p, m.len());
         }
     }
 }
@@ -302,17 +320,15 @@ pub fn clean_junk(ids: &[String]) -> CleanResult {
                 r.failed += 1;
             }
         }
-        // Remove now-empty subdirectories, keeping the roots themselves.
+        // Remove now-empty subdirectories (ours, old enough), keeping the roots themselves.
+        let now = SystemTime::now();
         for root in &c.roots {
-            let dirs: Vec<PathBuf> = WalkDir::new(root)
-                .min_depth(1)
-                .contents_first(true)
-                .follow_links(false)
-                .into_iter()
-                .flatten()
-                .filter(|e| e.file_type().is_dir() && !c.exclude.iter().any(|x| e.path().starts_with(x)))
+            let mut dirs: Vec<PathBuf> = walk_safe(root, c)
+                .filter(|e| e.depth() > 0 && e.file_type().is_dir())
+                .filter(|e| e.metadata().map(|m| old_enough(c, &m, now)).unwrap_or(false))
                 .map(|e| e.into_path())
                 .collect();
+            dirs.reverse(); // deepest first
             for d in dirs {
                 let _ = fs::remove_dir(d); // only succeeds when empty
             }
@@ -465,5 +481,23 @@ mod tests {
         walk_category(&c2, |_, _| m += 1);
         fs::remove_dir_all(&dir).unwrap();
         assert_eq!((n, m), (0, 1));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn never_follows_symlinks_out_of_root() {
+        let base = std::env::temp_dir().join(format!("bc-link-{}", std::process::id()));
+        let (root, outside) = (base.join("root"), base.join("outside"));
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("precious"), b"keep").unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("dir-link")).unwrap();
+        std::os::unix::fs::symlink(outside.join("precious"), root.join("file-link")).unwrap();
+        let c = Category { id: "t", name: "", description: "", roots: vec![root], exclude: vec![], min_age: None };
+        let mut seen = Vec::new();
+        walk_category(&c, |p, _| seen.push(p.to_path_buf()));
+        let r = std::panic::catch_unwind(|| assert!(seen.is_empty(), "{seen:?}"));
+        fs::remove_dir_all(&base).unwrap();
+        r.unwrap();
     }
 }

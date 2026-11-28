@@ -62,6 +62,9 @@ async fn analyze_folder(path: Option<String>) -> Result<storage::Analysis, Strin
 #[tauri::command]
 fn reveal_path(path: String) -> Result<(), String> {
     let p = PathBuf::from(&path);
+    if !p.is_absolute() || !p.exists() {
+        return Err("Caminho inválido.".into());
+    }
     let target = if p.is_dir() { p } else { p.parent().map(PathBuf::from).ok_or("Caminho inválido.")? };
     #[cfg(target_os = "linux")]
     let cmd = "xdg-open";
