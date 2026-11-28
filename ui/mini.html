@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Byte Cleaner Mini</title>
+  <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/mini.css" />
+</head>
+<body class="mini">
+  <header data-tauri-drag-region>
+    <div class="brand-mini" data-tauri-drag-region><img src="img/logo.png" alt="" /><b>Byte Cleaner</b></div>
+    <div style="display:flex;gap:2px">
+      <button class="icon-btn" id="open-main" title="Abrir painel completo"><i data-icon="maximize"></i></button>
+      <button class="icon-btn" id="close" title="Fechar"><i data-icon="x"></i></button>
+    </div>
+  </header>
+
+  <section class="rings">
+    <div class="gauge"><div id="r-cpu"></div><span>CPU</span></div>
+    <div class="gauge"><div id="r-ram"></div><span>RAM</span></div>
+    <div class="gauge"><div id="r-gpu"></div><span>GPU</span></div>
+  </section>
+
+  <section class="rows">
+    <div><span class="muted">Memória</span><b class="num" id="m-ram">—</b></div>
+    <div><span class="muted">Temp. CPU / GPU</span><b class="num" id="m-temp">—</b></div>
+    <div><span class="muted">Rede ↓ / ↑</span><b class="num" id="m-net">—</b></div>
+    <div><span class="muted">Disco do sistema</span><b class="num" id="m-disk">—</b></div>
+  </section>
+
+  <canvas class="chart" id="m-chart"></canvas>
+
+  <footer>
+    <button class="btn primary lg" id="optimize"><i data-icon="zap"></i>Otimizar memória</button>
+    <div class="result" id="result"></div>
+  </footer>
+
+  <script type="module" src="js/mini.js"></script>
+</body>
+</html>

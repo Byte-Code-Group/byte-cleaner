@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Byte Cleaner</title>
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="img/logo.png" alt="" />
+      <div><b>Byte Cleaner</b><small>by Byte Code Group</small></div>
+    </div>
+    <nav class="nav">
+      <button data-view="dashboard" class="active"><i data-icon="dashboard"></i>Painel</button>
+      <button data-view="memory"><i data-icon="memory"></i>Memória RAM</button>
+      <div class="nav-label">Armazenamento</div>
+      <button data-view="cleaner"><i data-icon="broom"></i>Limpeza</button>
+      <button data-view="analyzer"><i data-icon="pie"></i>Analisador de disco</button>
+      <div class="nav-label">Sistema</div>
+      <button data-view="processes"><i data-icon="list"></i>Processos</button>
+      <button data-view="system"><i data-icon="info"></i>Informações do PC</button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="row"><span>RAM</span><span class="num" id="foot-ram">—</span></div>
+      <div class="bar"><i id="foot-ram-bar" style="width:0"></i></div>
+      <div class="row" style="margin:10px 0 0"><span>Ligado há</span><span class="num" id="foot-uptime">—</span></div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ================= DASHBOARD ================= -->
+    <section class="view active" id="view-dashboard">
+      <div class="page-head">
+        <div><h1>Painel</h1><p id="dash-sub">Visão geral do desempenho do seu computador</p></div>
+      </div>
+
+      <div class="card hero">
+        <div id="dash-ring"></div>
+        <div>
+          <h2 id="dash-title">Analisando o sistema…</h2>
+          <p id="dash-text">Libere memória RAM ocupada por cache e processos ociosos com um clique.</p>
+          <div class="stats">
+            <div><b class="num" id="dash-used">—</b><span>Em uso</span></div>
+            <div><b class="num" id="dash-free">—</b><span>Disponível</span></div>
+            <div><b class="num" id="dash-total">—</b><span>Total</span></div>
+          </div>
+          <div class="result" id="dash-result"></div>
+        </div>
+        <button class="btn primary lg" id="dash-optimize"><i data-icon="zap"></i>Otimizar memória</button>
+      </div>
+
+      <div class="grid g4 mt">
+        <div class="card stat-card">
+          <div class="top"><div class="label"><i style="background:rgba(34,211,238,.12);color:var(--cpu)" data-icon="cpu"></i>Processador</div><span class="pill num" id="cpu-temp-pill">—</span></div>
+          <div class="value num" id="cpu-val">—</div>
+          <canvas class="spark" id="cpu-spark"></canvas>
+          <div class="sub"><span id="cpu-name">—</span><span class="num" id="cpu-freq"></span></div>
+        </div>
+        <div class="card stat-card">
+          <div class="top"><div class="label"><i style="background:rgba(167,139,250,.12);color:var(--ram)" data-icon="memory"></i>Memória</div><span class="pill num" id="swap-pill">—</span></div>
+          <div class="value num" id="ram-val">—</div>
+          <canvas class="spark" id="ram-spark"></canvas>
+          <div class="sub"><span class="num" id="ram-sub">—</span></div>
+        </div>
+        <div class="card stat-card">
+          <div class="top"><div class="label"><i style="background:rgba(52,211,153,.12);color:var(--gpu)" data-icon="gpu"></i>GPU</div><span class="pill num" id="gpu-temp-pill">—</span></div>
+          <div class="value num" id="gpu-val">—</div>
+          <canvas class="spark" id="gpu-spark"></canvas>
+          <div class="sub"><span id="gpu-name">—</span><span class="num" id="gpu-mem"></span></div>
+        </div>
+        <div class="card stat-card">
+          <div class="top"><div class="label"><i style="background:rgba(251,191,36,.12);color:var(--disk)" data-icon="disk"></i>Disco</div><span class="pill num" id="disk-pill">—</span></div>
+          <div class="value num" id="disk-val">—</div>
+          <div class="bar" style="margin:18px 0"><i id="disk-bar" style="width:0;background:var(--disk)"></i></div>
+          <div class="sub"><span class="num" id="disk-sub">—</span></div>
+        </div>
+      </div>
+
+      <div class="grid g3 mt">
+        <div class="card span2">
+          <div class="card-head"><h3><i data-icon="cpu"></i>Uso nos últimos 60 segundos</h3>
+            <div class="legend"><span><i style="background:var(--cpu)"></i>CPU</span><span><i style="background:var(--ram)"></i>RAM</span><span><i style="background:var(--gpu)"></i>GPU</span></div></div>
+          <canvas class="chart" id="usage-chart"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3><i data-icon="net"></i>Rede</h3>
+            <div class="legend"><span><i style="background:var(--rx)"></i>Download</span><span><i style="background:var(--tx)"></i>Upload</span></div></div>
+          <div style="display:flex;gap:22px;margin-bottom:10px">
+            <div><b class="num" id="net-rx" style="font-size:18px">—</b><div class="muted" style="font-size:12px">Download</div></div>
+            <div><b class="num" id="net-tx" style="font-size:18px">—</b><div class="muted" style="font-size:12px">Upload</div></div>
+          </div>
+          <canvas class="chart" id="net-chart" style="height:128px"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MEMORY ================= -->
+    <section class="view" id="view-memory">
+      <div class="page-head">
+        <div><h1>Memória RAM</h1><p>Libere memória e veja quais programas consomem mais</p></div>
+        <button class="btn primary" id="mem-optimize"><i data-icon="zap"></i>Otimizar agora</button>
+      </div>
+      <div class="grid g3">
+        <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:18px">
+          <div id="mem-ring"></div>
+          <dl class="kv" style="width:100%">
+            <dt>Em uso</dt><dd class="num" id="mem-used">—</dd>
+            <dt>Disponível</dt><dd class="num" id="mem-avail">—</dd>
+            <dt>Total</dt><dd class="num" id="mem-total">—</dd>
+            <dt>Swap</dt><dd class="num" id="mem-swap">—</dd>
+          </dl>
+        </div>
+        <div class="card span2">
+          <div class="card-head"><h3><i data-icon="memory"></i>Histórico de uso</h3><span class="tag" id="mem-peak"></span></div>
+          <canvas class="chart" id="mem-chart" style="height:150px"></canvas>
+          <div class="card-head mt" style="margin-bottom:8px"><h3><i data-icon="sparkles"></i>Última otimização</h3></div>
+          <div id="mem-log" class="muted" style="font-size:13px;line-height:1.7">Nenhuma otimização realizada nesta sessão.</div>
+        </div>
+      </div>
+      <div class="card mt">
+        <div class="card-head"><h3><i data-icon="list"></i>Programas que mais usam memória</h3>
+          <button class="btn sm" id="mem-procs-refresh"><i data-icon="refresh"></i>Atualizar</button></div>
+        <div class="list" id="mem-procs"></div>
+      </div>
+    </section>
+
+    <!-- ================= CLEANER ================= -->
+    <section class="view" id="view-cleaner">
+      <div class="page-head">
+        <div><h1>Limpeza de disco</h1><p>Encontre e remova arquivos temporários, caches e lixo do sistema</p></div>
+        <button class="btn" id="junk-scan"><i data-icon="search"></i>Escanear</button>
+      </div>
+      <div class="grid g3" id="disk-cards"></div>
+      <div class="card mt">
+        <div class="junk-total">
+          <div><div class="muted" style="font-size:12.5px">Selecionado para limpeza</div><b class="num" id="junk-selected">0 B</b>
+            <div class="muted" style="font-size:12.5px" id="junk-found">Clique em “Escanear” para procurar arquivos inúteis.</div></div>
+          <button class="btn primary lg" id="junk-clean" disabled><i data-icon="broom"></i>Limpar selecionados</button>
+        </div>
+      </div>
+      <div class="card mt"><div class="list" id="junk-list"><div class="empty"><i data-icon="broom"></i><div>Nenhuma análise ainda</div></div></div></div>
+    </section>
+
+    <!-- ================= ANALYZER ================= -->
+    <section class="view" id="view-analyzer">
+      <div class="page-head">
+        <div><h1>Analisador de disco</h1><p>Descubra quais pastas e arquivos ocupam mais espaço</p></div>
+      </div>
+      <div class="path-bar">
+        <div class="search"><i data-icon="folder"></i><input id="an-path" placeholder="Pasta pessoal" spellcheck="false" /></div>
+        <button class="btn" id="an-pick"><i data-icon="folder"></i>Escolher pasta</button>
+        <button class="btn primary" id="an-run"><i data-icon="search"></i>Analisar</button>
+      </div>
+      <div id="an-result" class="mt">
+        <div class="card empty"><i data-icon="pie"></i><div>Escolha uma pasta e clique em “Analisar”.</div></div>
+      </div>
+    </section>
+
+    <!-- ================= PROCESSES ================= -->
+    <section class="view" id="view-processes">
+      <div class="page-head">
+        <div><h1>Processos</h1><p id="proc-sub">Programas em execução</p></div>
+        <div style="display:flex;gap:10px">
+          <div class="search"><i data-icon="search"></i><input id="proc-filter" placeholder="Buscar processo…" spellcheck="false" /></div>
+          <button class="btn" id="proc-refresh"><i data-icon="refresh"></i>Atualizar</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th data-sort="name">Nome</th><th data-sort="pid" class="r">PID</th>
+            <th data-sort="cpu" class="r">CPU</th><th data-sort="memory" class="r sorted">Memória ↓</th><th></th>
+          </tr></thead>
+          <tbody id="proc-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= SYSTEM ================= -->
+    <section class="view" id="view-system">
+      <div class="page-head">
+        <div><h1>Informações do PC</h1><p>Hardware e software detectados</p></div>
+        <button class="btn" id="sys-refresh"><i data-icon="refresh"></i>Atualizar</button>
+      </div>
+      <div id="sys-body"><div class="card empty"><span class="spinner" style="margin:auto"></span></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3 id="modal-title"></h3>
+    <p id="modal-text"></p>
+    <div class="actions">
+      <button class="btn" id="modal-cancel">Cancelar</button>
+      <button class="btn danger" id="modal-ok">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

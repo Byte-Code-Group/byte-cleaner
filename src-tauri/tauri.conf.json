@@ -1,0 +1,60 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Byte Cleaner",
+  "version": "0.1.0",
+  "identifier": "com.bytecodegroup.bytecleaner",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Byte Cleaner",
+        "url": "index.html",
+        "width": 1180,
+        "height": 760,
+        "minWidth": 960,
+        "minHeight": 620,
+        "center": true,
+        "decorations": true
+      },
+      {
+        "label": "mini",
+        "title": "Byte Cleaner Mini",
+        "url": "mini.html",
+        "width": 340,
+        "height": 470,
+        "resizable": false,
+        "decorations": false,
+        "transparent": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "focus": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Utility",
+    "shortDescription": "Otimizador de RAM, limpeza de disco e monitor de hardware",
+    "longDescription": "Byte Cleaner libera memória RAM, encontra arquivos inúteis, analisa o uso do disco e mostra informações completas de CPU, GPU, memória, discos, rede, bateria e sensores.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": { "depends": ["policykit-1"] },
+      "rpm": { "depends": ["polkit"] }
+    }
+  }
+}
