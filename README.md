@@ -282,7 +282,7 @@ A interface é HTML, CSS e JavaScript puros em `ui/`, sem Node.js e sem etapa de
    ```bash
    git tag v0.2.0 && git push origin v0.2.0
    ```
-3. O workflow [Release](.github/workflows/release.yml) compila para Windows, Linux e macOS e cria um rascunho em *Releases* com os instaladores. Revise e publique.
+3. O workflow [Release](.github/workflows/release.yml) compila para Windows, Linux e macOS e guarda os instaladores como artefatos por 3 dias. Publique no Byte Code Hub.
 
 ## 🗺️ Próximos passos
 
